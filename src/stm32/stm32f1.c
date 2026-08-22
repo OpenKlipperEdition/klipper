@@ -79,8 +79,15 @@ clock_setup(void)
     RCC->CFGR = cfgr;
     RCC->CR |= RCC_CR_PLLON;
 
-    // Set flash latency
-    FLASH->ACR = (2 << FLASH_ACR_LATENCY_Pos) | FLASH_ACR_PRFTBE;
+    // Set flash latency. Scoped strictly to MACH_GD32F30x so every other
+    // existing MACH_STM32F1 chip (including N32G45x) keeps the prior
+    // hardcoded latency of 2 unchanged; GD32F303 at 120Mhz needs 3.
+#if CONFIG_MACH_GD32F30x
+    uint32_t flash_latency = CONFIG_CLOCK_FREQ > 96000000 ? 3 : 2;
+#else
+    uint32_t flash_latency = 2;
+#endif
+    FLASH->ACR = (flash_latency << FLASH_ACR_LATENCY_Pos) | FLASH_ACR_PRFTBE;
 
     // Wait for PLL lock
     while (!(RCC->CR & RCC_CR_PLLRDY))
@@ -251,6 +258,10 @@ bootloader_request(void)
         usb_hid_bootloader();
     else if (CONFIG_STM32_FLASH_START_2000)
         usb_stm32duino_bootloader();
+    else if (CONFIG_STM32_FLASH_START_3000)
+        // Creality's 12KiB serial bootloader auto-runs on every reset
+        // and waits for a handshake - no backup-register magic needed.
+        NVIC_SystemReset();
 }
 
 

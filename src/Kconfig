@@ -52,6 +52,7 @@ config SERIAL
 config SERIAL_BAUD
     depends on SERIAL
     int "Baud rate for serial port" if LOW_LEVEL_OPTIONS
+    default 230400 if MACH_GD32F30x
     default 250000
     help
         Specify the baud rate of the serial port. This should be set
